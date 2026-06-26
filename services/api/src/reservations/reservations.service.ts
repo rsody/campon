@@ -168,4 +168,13 @@ export class ReservationsService {
       orderBy: { createdAt: 'desc' },
     });
   }
+
+  listAll(status?: string) {
+    return this.prisma.reservation.findMany({
+      where: status ? { status } : undefined,
+      include: { campground: true, site: true, payment: true, rentalOrder: true, member: { select: { email: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 500,
+    });
+  }
 }

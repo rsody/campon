@@ -16,3 +16,6 @@ postgres-data/
 pgdata/
 caddy_data/
 campon_*.tgz
+
+# screenshots(증거, 비커밋)
+.shots/

@@ -1,0 +1,27 @@
+# campon Caddy 블록 — '제안'(미적용). 기존 ~/caddy/Caddyfile 끝에 추가 후
+# infra/scripts/caddy-apply.sh 로 백업→validate→reload. 80/443·기존 블록 무손상.
+# 와일드카드 DNS(*.campon.sody.co.kr 또는 *.sody.co.kr)가 VPS IP를 가리켜야 인증서 자동발급.
+
+# 사용자 웹(기존 재사용)
+campon.sody.co.kr {
+	reverse_proxy localhost:3005
+	encode zstd gzip
+}
+
+# 운영 어드민
+admin.campon.sody.co.kr {
+	reverse_proxy localhost:3006
+	encode zstd gzip
+}
+
+# 캠핑장 운영자 콘솔
+partner.campon.sody.co.kr {
+	reverse_proxy localhost:3007
+	encode zstd gzip
+}
+
+# (선택) API를 외부로 노출할 경우. 미노출 권장 — 웹에서 내부로만 호출.
+# api.campon.sody.co.kr {
+# 	reverse_proxy localhost:8100
+# 	encode zstd gzip
+# }

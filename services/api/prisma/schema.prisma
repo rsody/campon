@@ -3,7 +3,8 @@
 // 허용 전이는 애플리케이션 계층(@campon/shared canTransition)에서 강제한다.
 
 generator client {
-  provider = "prisma-client-js"
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
 }
 
 datasource db {

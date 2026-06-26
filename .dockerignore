@@ -1,0 +1,9 @@
+.git
+**/*.log
+infra/.env
+**/.env
+**/.env.local
+*.tgz
+postgres-data
+pgdata
+# node_modules / dist / .next 는 의도적으로 포함(호스트 prebuild 산출물 사용)

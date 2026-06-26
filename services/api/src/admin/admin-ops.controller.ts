@@ -40,6 +40,10 @@ export class AdminOpsController {
   @Get('leads')
   listLeads(@Query('status') status?: string) { return this.leads.list(status); }
 
+  // ── 예약 목록 ───────────────────────────────────────────
+  @Get('reservations')
+  listReservations(@Query('status') status?: string) { return this.reservations.listAll(status); }
+
   // ── 예약 워크플로우 ────────────────────────────────────
   @Roles(Role.ADMIN, Role.OPERATOR)
   @Post('reservations/:id/candidates')

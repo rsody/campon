@@ -1,0 +1,124 @@
+# campon 통합 docker-compose — postgres + redis + api + web + admin + partner.
+# 전 서비스 127.0.0.1 바인딩(80/443·기존 컨테이너 무손상). `cp .env.example .env` 후 사용.
+#   docker compose -f infra/docker-compose.yml up -d --build
+name: campon
+
+services:
+  postgres:
+    image: mirror.gcr.io/library/postgres:16-alpine
+    container_name: campon-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-campon}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-campon}
+      POSTGRES_DB: ${POSTGRES_DB:-campon}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - campon-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-campon} -d ${POSTGRES_DB:-campon}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: mirror.gcr.io/library/redis:7-alpine
+    container_name: campon-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    image: campon-app:latest
+    container_name: campon-api
+    restart: unless-stopped
+    working_dir: /app/services/api
+    command: ["sh", "/app/infra/api-entrypoint.sh"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-campon}:${POSTGRES_PASSWORD:-campon}@postgres:5432/${POSTGRES_DB:-campon}?schema=public
+      REDIS_URL: redis://redis:6379
+      API_PORT: "8100"
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change_me_access}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change_me_refresh}
+      JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-900}
+      JWT_REFRESH_TTL: ${JWT_REFRESH_TTL:-1209600}
+      PG_WEBHOOK_SECRET: ${PG_WEBHOOK_SECRET:-change_me_pg}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@campon.local}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-admin1234}
+    ports:
+      - "127.0.0.1:8100:8100"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:8100/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  web:
+    image: campon-app:latest
+    container_name: campon-web
+    restart: unless-stopped
+    working_dir: /app/web
+    command: ["./node_modules/.bin/next", "start", "-p", "3005"]
+    environment:
+      NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://localhost:8100/api/v1}
+    ports:
+      - "127.0.0.1:3005:3005"
+    depends_on: [api]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3005/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  admin:
+    image: campon-app:latest
+    container_name: campon-admin
+    restart: unless-stopped
+    working_dir: /app/apps/admin
+    command: ["./node_modules/.bin/next", "start", "-p", "3006"]
+    environment:
+      NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://localhost:8100/api/v1}
+    ports:
+      - "127.0.0.1:3006:3006"
+    depends_on: [api]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3006/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  partner:
+    image: campon-app:latest
+    container_name: campon-partner
+    restart: unless-stopped
+    working_dir: /app/apps/partner
+    command: ["./node_modules/.bin/next", "start", "-p", "3007"]
+    environment:
+      NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://localhost:8100/api/v1}
+    ports:
+      - "127.0.0.1:3007:3007"
+    depends_on: [api]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3007/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+volumes:
+  campon-pgdata:
