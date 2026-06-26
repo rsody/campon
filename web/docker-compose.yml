@@ -1,0 +1,15 @@
+services:
+  web:
+    image: nginx:alpine
+    container_name: campon-web
+    restart: unless-stopped
+    # Caddy(호스트 네트워크)가 localhost로 접근하므로 외부엔 노출하지 않음
+    ports:
+      - "127.0.0.1:3005:80"
+    volumes:
+      - ./site:/usr/share/nginx/html:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

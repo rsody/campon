@@ -1,0 +1,13 @@
+node_modules/
+__pycache__/
+*.pyc
+.env
+.env.*
+.DS_Store
+dist/
+build/
+*.log
+postgres-data/
+pgdata/
+caddy_data/
+campon_*.tgz

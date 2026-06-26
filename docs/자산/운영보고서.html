@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>캠프온(가칭) 운영 실행 보고서</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<style>
+  @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css");
+
+  :root{
+    --bg:#ffffff; --panel:#f7f8fa; --panel-2:#fbfcfd;
+    --ink:#16191d; --ink-2:#454c56; --muted:#868e9b;
+    --line:#e7eaef; --line-2:#f0f2f6;
+    --accent:#15634a; --accent-soft:#e9f1ed; --accent-line:#cfe1d9;
+    --warn:#8a5a00; --warn-soft:#fbf4e4;
+    --maxw:1060px;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Pretendard","Pretendard Variable",-apple-system,BlinkMacSystemFont,
+      "Apple SD Gothic Neo","Malgun Gothic","Segoe UI",sans-serif;
+    font-size:15px; line-height:1.7; letter-spacing:-0.01em;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 28px;}
+  h1,h2,h3{margin:0; letter-spacing:-0.02em; color:var(--ink);}
+  p{margin:0;}
+  a{color:var(--accent); text-decoration:none;}
+  .mono{font-variant-numeric:tabular-nums; font-feature-settings:"tnum";}
+
+  /* top accent */
+  .topbar{height:3px; background:var(--accent);}
+
+  /* masthead */
+  .mast{border-bottom:1px solid var(--line); background:#fff;}
+  .mast .wrap{display:flex; align-items:center; justify-content:space-between; padding-top:18px; padding-bottom:18px;}
+  .brand{display:flex; align-items:center; gap:10px; font-weight:700; font-size:15px; letter-spacing:-0.02em;}
+  .brand .mk{width:22px; height:22px; border:1.5px solid var(--accent); border-radius:6px; position:relative;}
+  .brand .mk::after{content:""; position:absolute; inset:5px; border-bottom:2px solid var(--accent); border-right:2px solid var(--accent); transform:rotate(45deg);}
+  .mast .doc{font-size:12.5px; color:var(--muted); letter-spacing:0;}
+
+  /* hero */
+  .hero{padding:62px 0 50px;}
+  .hero .eyebrow{font-size:12px; font-weight:600; letter-spacing:0.06em; color:var(--accent); text-transform:uppercase;}
+  .hero h1{font-size:36px; line-height:1.28; font-weight:700; margin:14px 0 16px; max-width:18em;}
+  .hero .lead{font-size:17px; color:var(--ink-2); max-width:46em;}
+  .meta{display:flex; flex-wrap:wrap; gap:0 40px; margin-top:30px; padding-top:22px; border-top:1px solid var(--line);}
+  .meta .item{font-size:13px;}
+  .meta .k{color:var(--muted); margin-bottom:3px;}
+  .meta .v{color:var(--ink); font-weight:600;}
+
+  /* sections */
+  section{padding:50px 0; border-top:1px solid var(--line);}
+  .kicker{display:flex; align-items:baseline; gap:12px; margin-bottom:24px;}
+  .kicker .no{font-size:12px; font-weight:700; color:var(--accent); letter-spacing:0.04em;}
+  .kicker h2{font-size:23px; font-weight:700;}
+  .kicker .sub{color:var(--muted); font-size:13.5px; margin-left:auto; text-align:right; max-width:24em;}
+
+  /* stat row */
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+  .stat{border:1px solid var(--line); border-radius:12px; padding:22px 22px 20px; background:#fff;}
+  .stat .num{font-size:30px; font-weight:700; letter-spacing:-0.03em; color:var(--ink);}
+  .stat .num small{font-size:15px; font-weight:600; color:var(--ink-2); margin-left:2px;}
+  .stat .lab{font-size:13px; color:var(--ink-2); margin-top:6px;}
+  .stat .cap{font-size:12px; color:var(--muted); margin-top:8px;}
+  .stat.alt{background:var(--accent-soft); border-color:var(--accent-line);}
+  .stat.alt .num{color:var(--accent);}
+
+  /* principle cards */
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+  .card{border:1px solid var(--line); border-radius:12px; padding:24px; background:#fff;}
+  .card .idx{font-size:12px; font-weight:700; color:var(--accent); margin-bottom:10px;}
+  .card h3{font-size:16px; font-weight:700; margin-bottom:8px;}
+  .card p{font-size:14px; color:var(--ink-2);}
+
+  /* pipeline */
+  .pipe{display:flex; flex-wrap:wrap; gap:8px; align-items:stretch;}
+  .pstep{flex:1 1 0; min-width:104px; border:1px solid var(--line); border-radius:10px; padding:14px 12px; background:var(--panel-2); position:relative;}
+  .pstep .n{font-size:11px; color:var(--muted); font-weight:700;}
+  .pstep .t{font-size:14px; font-weight:600; margin-top:4px;}
+  .pstep .m{font-size:11.5px; margin-top:8px; display:inline-block; padding:2px 7px; border-radius:20px; font-weight:600;}
+  .m.auto{background:var(--accent-soft); color:var(--accent);}
+  .m.human{background:#eef1f5; color:#46505d;}
+
+  /* table */
+  table{width:100%; border-collapse:collapse; font-size:14px;}
+  thead th{font-size:12px; text-transform:uppercase; letter-spacing:0.04em; color:var(--muted);
+    text-align:left; font-weight:600; padding:0 14px 10px; border-bottom:1px solid var(--line);}
+  tbody td{padding:13px 14px; border-bottom:1px solid var(--line-2); color:var(--ink-2); vertical-align:top;}
+  tbody tr:hover{background:var(--panel-2);}
+  td .lead-cell{color:var(--ink); font-weight:600;}
+  .num-cell{text-align:right; font-variant-numeric:tabular-nums; color:var(--ink); font-weight:600;}
+  .pos{color:var(--accent);}
+  caption{caption-side:bottom; text-align:left; font-size:12px; color:var(--muted); padding-top:12px;}
+
+  /* roadmap */
+  .road{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+  .phase{border:1px solid var(--line); border-radius:12px; overflow:hidden;}
+  .phase .hd{padding:16px 20px; border-bottom:1px solid var(--line); background:var(--panel);}
+  .phase .ph{font-size:12px; font-weight:700; color:var(--accent); letter-spacing:0.03em;}
+  .phase .pt{font-size:15px; font-weight:700; margin-top:3px;}
+  .phase .pd{font-size:12px; color:var(--muted); margin-top:2px;}
+  .phase .bd{padding:16px 20px;}
+  .phase ul{margin:0; padding-left:16px;}
+  .phase li{font-size:13.5px; color:var(--ink-2); margin-bottom:6px;}
+  .phase .gate{margin-top:12px; padding-top:12px; border-top:1px dashed var(--line); font-size:12.5px; color:var(--ink-2);}
+  .phase .gate b{color:var(--ink);}
+
+  /* role chips */
+  .roles{display:grid; grid-template-columns:repeat(2,1fr); gap:10px 24px;}
+  .role{display:flex; gap:12px; padding:11px 0; border-bottom:1px solid var(--line-2);}
+  .role .code{flex:0 0 56px; font-size:12px; font-weight:700; color:var(--accent); letter-spacing:0.02em;}
+  .role .desc{font-size:13.5px; color:var(--ink-2);}
+  .role .desc b{color:var(--ink); font-weight:600;}
+
+  /* risk */
+  .risk td:first-child{width:30%;}
+  .pill{display:inline-block; font-size:11px; font-weight:700; padding:3px 9px; border-radius:20px;}
+  .pill.crit{background:var(--warn-soft); color:var(--warn);}
+  .pill.mng{background:var(--accent-soft); color:var(--accent);}
+
+  /* action list */
+  .steps{counter-reset:s; display:grid; gap:12px;}
+  .stepi{display:flex; gap:16px; border:1px solid var(--line); border-radius:12px; padding:18px 20px; background:#fff;}
+  .stepi::before{counter-increment:s; content:counter(s); flex:0 0 30px; height:30px; border-radius:50%;
+    background:var(--accent); color:#fff; font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:center;}
+  .stepi .h{font-size:15px; font-weight:700;}
+  .stepi .d{font-size:13.5px; color:var(--ink-2); margin-top:3px;}
+  .stepi .why{font-size:12.5px; color:var(--accent); margin-top:6px; font-weight:600;}
+
+  /* callout */
+  .callout{border:1px solid var(--accent-line); background:var(--accent-soft); border-radius:12px; padding:22px 24px; color:#13402f;}
+  .callout .l{font-size:12px; font-weight:700; color:var(--accent); letter-spacing:0.04em; text-transform:uppercase;}
+  .callout p{font-size:15.5px; margin-top:8px; color:#173d30; font-weight:500;}
+
+  /* footer */
+  footer{border-top:1px solid var(--line); padding:34px 0 60px; color:var(--muted); font-size:12.5px;}
+  footer .wrap{display:flex; justify-content:space-between; flex-wrap:wrap; gap:14px;}
+  footer b{color:var(--ink-2); font-weight:600;}
+
+  @media (max-width:820px){
+    .stats,.grid3,.road{grid-template-columns:1fr;}
+    .roles{grid-template-columns:1fr;}
+    .hero h1{font-size:28px;}
+    .kicker .sub{display:none;}
+  }
+  @media print{
+    .mast,footer{position:static;}
+    section,.hero{page-break-inside:avoid;}
+    body{font-size:11pt;}
+    a{color:var(--ink);}
+  }
+</style>
+</head>
+<body>
+<div class="topbar"></div>
+
+<header class="mast">
+  <div class="wrap">
+    <div class="brand"><span class="mk"></span>캠프온<span style="color:var(--muted);font-weight:500;">(가칭)</span></div>
+    <div class="doc">운영 실행 보고서 · 내부용 · v1.0</div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="eyebrow">Operating Plan</div>
+    <h1>초보 캠퍼를 위한 통합 플랫폼, 어떻게 운영할 것인가</h1>
+    <p class="lead">텐트 렌탈과 캠핑장 예약을 하나로 묶어 진입장벽을 없애고, 사람 손을 최소화한 자동화 운영으로
+      반복 가능한 수익 구조를 만든다. 본 보고서는 운영 모델·단위 경제성·단계별 실행 계획을 정리한다.</p>
+    <div class="meta">
+      <div class="item"><div class="k">작성</div><div class="v">운영전략 패널 (10년차)</div></div>
+      <div class="item"><div class="k">기준일</div><div class="v">2026.06.26</div></div>
+      <div class="item"><div class="k">단계</div><div class="v">Phase 0 · MVP 준비</div></div>
+      <div class="item"><div class="k">상태</div><div class="v">현장 검증 대기</div></div>
+    </div>
+  </div>
+
+  <!-- 1. EXEC SUMMARY -->
+  <section>
+    <div class="kicker"><span class="no">01</span><h2>핵심 요약</h2>
+      <span class="sub">한 명의 운영자가 굴릴 수 있는 구조를 먼저 만들고, 검증된 흐름만 자동화한다.</span></div>
+    <div class="stats">
+      <div class="stat alt">
+        <div class="num">주간 완료 예약</div>
+        <div class="lab">북극성 지표(NSM) — 텐트 렌탈 포함 완주 예약 수</div>
+        <div class="cap">보조: 첫 예약 전환율 · 재예약률 · 자산 가동률</div>
+      </div>
+      <div class="stat">
+        <div class="num mono">16,300<small>원</small></div>
+        <div class="lab">예약 1건 기여이익(번들·기준)</div>
+        <div class="cap">자체배송 전환 시 약 27,000원까지 개선</div>
+      </div>
+      <div class="stat">
+        <div class="num mono">~18<small>개월</small></div>
+        <div class="lab">텐트 1세트 CAPEX 회수(연 40회 가동)</div>
+        <div class="cap">가동률이 회수 기간을 좌우</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. PRINCIPLES -->
+  <section>
+    <div class="kicker"><span class="no">02</span><h2>운영 3원칙</h2></div>
+    <div class="grid3">
+      <div class="card"><div class="idx">원칙 1</div><h3>결정을 대행한다</h3>
+        <p>어디로 갈지·무엇을 챙길지 고객 대신 정한다. 회원 정보와 날씨를 결합해 매주 후보를 큐레이션하고,
+          예약·렌탈을 한 번의 결제로 묶는다.</p></div>
+      <div class="card"><div class="idx">원칙 2</div><h3>손이 덜 가게 만든다</h3>
+        <p>반복 업무는 자동화(추천·알림·정산 집계), 판단이 필요한 일만 사람이 한다. 모든 단계에
+          자동화·사람개입·폴백을 정의한다.</p></div>
+      <div class="card"><div class="idx">원칙 3</div><h3>검증 후 확장한다</h3>
+        <p>코드·앱을 짓기 전에 수기로 30~50건을 처리해 진짜 숫자를 얻는다. 검증된 흐름만 자동화·확대한다.</p></div>
+    </div>
+  </section>
+
+  <!-- 3. PIPELINE -->
+  <section>
+    <div class="kicker"><span class="no">03</span><h2>운영 흐름</h2>
+      <span class="sub">신청에서 정산까지 하나의 파이프라인. 칩은 주 처리 주체.</span></div>
+    <div class="pipe">
+      <div class="pstep"><div class="n">01</div><div class="t">신청 · 리드</div><span class="m auto">자동</span></div>
+      <div class="pstep"><div class="n">02</div><div class="t">맞춤 추천</div><span class="m auto">자동</span></div>
+      <div class="pstep"><div class="n">03</div><div class="t">자리 확보</div><span class="m human">사람</span></div>
+      <div class="pstep"><div class="n">04</div><div class="t">예약 · 결제</div><span class="m auto">자동</span></div>
+      <div class="pstep"><div class="n">05</div><div class="t">텐트 배송</div><span class="m auto">자동</span></div>
+      <div class="pstep"><div class="n">06</div><div class="t">캠핑</div><span class="m human">고객</span></div>
+      <div class="pstep"><div class="n">07</div><div class="t">회수 · 점검</div><span class="m human">사람</span></div>
+      <div class="pstep"><div class="n">08</div><div class="t">정산 · 리뷰</div><span class="m auto">자동</span></div>
+    </div>
+  </section>
+
+  <!-- 4. AUTOMATION MATRIX -->
+  <section>
+    <div class="kicker"><span class="no">04</span><h2>자동화 · 사람 개입 · 폴백</h2></div>
+    <table>
+      <thead><tr><th>단계</th><th>자동화</th><th>사람 개입(HITL)</th><th>폴백</th></tr></thead>
+      <tbody>
+        <tr><td class="lead-cell">신청·리드</td><td>자동 회신·리드 생성</td><td>큐레이션·상담</td><td>미응답 3일 후 리마인드</td></tr>
+        <tr><td class="lead-cell">추천</td><td>날씨·취향·가동률 랭킹</td><td>후보 보정</td><td>추천 실패 시 인기순</td></tr>
+        <tr><td class="lead-cell">예약(자리확보)</td><td>결제 링크 발송</td><td>캠핑장 자리 확정</td><td>대체 후보 자동 제시</td></tr>
+        <tr><td class="lead-cell">결제·정산</td><td>웹훅 반영·명세 집계</td><td>환불·지급 승인</td><td>웹훅 누락 시 수동 대사</td></tr>
+        <tr><td class="lead-cell">물류(배송·회수)</td><td>라벨·알림·리마인드</td><td>동선 확정·파손 판정</td><td>회수 지연 시 경고·티켓</td></tr>
+        <tr><td class="lead-cell">고객지원</td><td>FAQ 자동응대·분류</td><td>환불·분쟁·개인정보</td><td>봇 실패 시 상담원 전환</td></tr>
+      </tbody>
+      <caption>민감 작업(환불·정산 지급·개인정보·악천후 변경)은 자동 발송하지 않고 사람 승인 후 처리한다.</caption>
+    </table>
+  </section>
+
+  <!-- 5. UNIT ECONOMICS -->
+  <section>
+    <div class="kicker"><span class="no">05</span><h2>단위 경제성</h2>
+      <span class="sub">예약 1건(1박2일) 기준. 물류 모델이 마진을 가른다.</span></div>
+    <table>
+      <thead><tr><th>항목</th><th class="num-cell">렌탈·택배</th><th class="num-cell">렌탈·자체배송</th><th class="num-cell">번들(기준)</th></tr></thead>
+      <tbody>
+        <tr><td>매출(대여료+수수료+옵션)</td><td class="num-cell">70,000</td><td class="num-cell">70,000</td><td class="num-cell">81,000</td></tr>
+        <tr><td>왕복 물류비</td><td class="num-cell">−26,000</td><td class="num-cell">−15,000</td><td class="num-cell">−26,000</td></tr>
+        <tr><td>세탁·점검 / 결제 / 파손·CS</td><td class="num-cell">−20,100</td><td class="num-cell">−20,100</td><td class="num-cell">−25,400</td></tr>
+        <tr><td>회당 감가(80만÷60회)</td><td class="num-cell">−13,300</td><td class="num-cell">−13,300</td><td class="num-cell">−13,300</td></tr>
+        <tr><td class="lead-cell">회당 기여이익</td><td class="num-cell">8,600</td><td class="num-cell pos">19,600</td><td class="num-cell pos">16,300</td></tr>
+      </tbody>
+      <caption>예시 가정값(공개 시세 기준) — 파일럿 실측으로 대체. 정식 관리: 유닛이코노믹스 모델(.xlsx).</caption>
+    </table>
+    <div style="height:18px"></div>
+    <div class="stats">
+      <div class="stat"><div class="num mono">2.0<small>배</small></div><div class="lab">LTV / CAC (기준)</div><div class="cap">목표 3배 — 구독·리텐션으로 개선</div></div>
+      <div class="stat"><div class="num mono">40<small>회</small></div><div class="lab">세트당 목표 연 가동</div><div class="cap">성수기 6 / 비수기 1.5</div></div>
+      <div class="stat"><div class="num mono">18,000<small>원↓</small></div><div class="lab">왕복 물류 목표선</div><div class="cap">이 아래로 내려야 마진 확보</div></div>
+    </div>
+  </section>
+
+  <!-- 6. ROADMAP -->
+  <section>
+    <div class="kicker"><span class="no">06</span><h2>단계별 전개</h2>
+      <span class="sub">기간이 아니라 졸업 조건 충족 여부로 전환한다.</span></div>
+    <div class="road">
+      <div class="phase">
+        <div class="hd"><div class="ph">PHASE 0</div><div class="pt">MVP · 진실 검증</div><div class="pd">0–6개월</div></div>
+        <div class="bd"><ul>
+          <li>1–2개 거점, 직영 텐트 렌탈</li>
+          <li>캠핑장 예약은 수기 대행</li>
+          <li>반응형 웹 + 내부 어드민(노코드)</li>
+        </ul><div class="gate"><b>졸업:</b> 30–50건 완주, 기여이익 ≥ 0, 재예약 의향 확인</div></div>
+      </div>
+      <div class="phase">
+        <div class="hd"><div class="ph">PHASE 1</div><div class="pt">성장 · 자동화</div><div class="pd">6–18개월</div></div>
+        <div class="bd"><ul>
+          <li>추천 자동화 · 구독 멤버십</li>
+          <li>모바일 앱 출시 · 제휴 확대</li>
+          <li>결제·정산 자동화 · 인플루언서</li>
+        </ul><div class="gate"><b>졸업:</b> 단위경제 흑자 안정화, 리텐션·CS 자동화율 목표</div></div>
+      </div>
+      <div class="phase">
+        <div class="hd"><div class="ph">PHASE 2</div><div class="pt">성숙 · 생태계</div><div class="pd">18개월–</div></div>
+        <div class="bd"><ul>
+          <li>커뮤니티·중고거래·교육</li>
+          <li>캠핑 부지 매매(별도 법인)</li>
+          <li>AI 고객센터 고도화</li>
+        </ul><div class="gate"><b>졸업:</b> 신규 라인 독립 손익 검증, 코어 현금흐름 자립</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. ORG -->
+  <section>
+    <div class="kicker"><span class="no">07</span><h2>운영 조직 · 책임</h2>
+      <span class="sub">12개 분야 운영 헌장(하네스)으로 의사결정을 재현한다.</span></div>
+    <div class="roles">
+      <div class="role"><div class="code">PM</div><div class="desc"><b>프로덕트 전략</b> — 우선순위·로드맵</div></div>
+      <div class="role"><div class="code">BM</div><div class="desc"><b>수익화</b> — 가격·구독·정산 구조</div></div>
+      <div class="role"><div class="code">FIN</div><div class="desc"><b>유닛 이코노믹스</b> — 손익·현금흐름</div></div>
+      <div class="role"><div class="code">OPS</div><div class="desc"><b>렌탈 물류</b> — 자산·배송·역물류</div></div>
+      <div class="role"><div class="code">DATA</div><div class="desc"><b>공공 API·예약</b> — 빈자리 산출</div></div>
+      <div class="role"><div class="code">REC</div><div class="desc"><b>추천 엔진</b> — 후보 랭킹·분석</div></div>
+      <div class="role"><div class="code">GROWTH</div><div class="desc"><b>마케팅</b> — 인플루언서·ROAS</div></div>
+      <div class="role"><div class="code">CS</div><div class="desc"><b>고객센터</b> — AI 음성봇·응대</div></div>
+      <div class="role"><div class="code">ARCH</div><div class="desc"><b>백엔드</b> — 시스템·결제 연동</div></div>
+      <div class="role"><div class="code">APP</div><div class="desc"><b>모바일</b> — iOS/Android</div></div>
+      <div class="role"><div class="code">UXUI</div><div class="desc"><b>디자인 시스템</b> — 화이트·엔터프라이즈</div></div>
+      <div class="role"><div class="code">LEGAL</div><div class="desc"><b>법무</b> — 규제·약관·개인정보</div></div>
+    </div>
+  </section>
+
+  <!-- 8. RISK -->
+  <section>
+    <div class="kicker"><span class="no">08</span><h2>핵심 리스크 · 대응</h2></div>
+    <table class="risk">
+      <thead><tr><th>리스크</th><th>등급</th><th>대응</th></tr></thead>
+      <tbody>
+        <tr><td class="lead-cell">공공 API로 실시간 예약 불가</td><td><span class="pill crit">치명</span></td>
+          <td>수기 대행으로 경험 검증 → 제휴 연동·사입으로 점진 자동화</td></tr>
+        <tr><td class="lead-cell">역물류가 마진 잠식</td><td><span class="pill crit">치명</span></td>
+          <td>자체배송·캠핑장 직배로 단가↓, 텐트 시리얼 자산 관리·가동률 추적</td></tr>
+        <tr><td class="lead-cell">캠핑 부지 매매 규제</td><td><span class="pill crit">치명</span></td>
+          <td>별도 법인·별도 트랙으로 코어와 법적·재무 격리</td></tr>
+        <tr><td class="lead-cell">브랜드명 충돌(캠프온↔캠핑온)</td><td><span class="pill mng">관리</span></td>
+          <td>변리사 확인으로 등록 가능성 확정, 검증된 후보풀 보유</td></tr>
+        <tr><td class="lead-cell">약관·개인정보 미정비</td><td><span class="pill mng">관리</span></td>
+          <td>약관·처리방침 초안 완비, 시행 전 법무 검토</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 9. NEXT -->
+  <section>
+    <div class="kicker"><span class="no">09</span><h2>다음 실행 순서</h2>
+      <span class="sub">필요한 건 더 많은 계획이 아니라, 현장 데이터 한 줌이다.</span></div>
+    <div class="steps">
+      <div class="stepi"><div><div class="h">변리사 무료 상담 1회</div>
+        <div class="d">브랜드(캠프온 가능성)와 약관 3종을 한 번에 검토.</div>
+        <div class="why">→ 브랜드 보류·법무 초안 두 리스크 동시 해소</div></div></div>
+      <div class="stepi"><div><div class="h">텐트 도매·택배사 견적</div>
+        <div class="d">견적요청 체크리스트로 실단가 확보 → 유닛 이코노믹스 실측값 입력.</div>
+        <div class="why">→ 가정값을 실측으로 대체, 사업성 판정 또렷해짐</div></div></div>
+      <div class="stepi"><div><div class="h">캠핑장 5곳 컨택</div>
+        <div class="d">컨택 스크립트로 제휴 의향·빈자리 패턴 확인.</div>
+        <div class="why">→ A-1(예약 실현 가능성) 검증</div></div></div>
+      <div class="stepi"><div><div class="h">노코드 어드민 구축 → 파일럿 30–50건</div>
+        <div class="d">에어테이블 구축·더미 리허설 후 실제 운영 개시.</div>
+        <div class="why">→ A-2(역물류 경제성) 실측, Phase 0 졸업</div></div></div>
+    </div>
+    <div style="height:22px"></div>
+    <div class="callout">
+      <div class="l">운영 원칙 한 줄</div>
+      <p>이 사업은 “잘 만든 계획”이 아니라 “바로 돌릴 수 있는 운영 키트”로 굴린다.
+        수기로 검증하고, 숫자로 판단하고, 검증된 것만 자동화한다.</p>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    <div>캠프온(가칭) · 운영 실행 보고서 · 내부용</div>
+    <div><b>주의</b> — 수치는 예시 가정이며 파일럿 실측으로 대체. 법무 문서는 변리사 검토 전 초안.</div>
+  </div>
+</footer>
+
+</body>
+</html>
