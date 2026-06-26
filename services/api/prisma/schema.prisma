@@ -1,0 +1,322 @@
+// campon 데이터 모델 — SSOT: docs/하네스/ARCH_백엔드_시스템.md §4.1
+// 상태(status) 컬럼은 한글 SSOT 값을 그대로 저장하기 위해 String 사용.
+// 허용 전이는 애플리케이션 계층(@campon/shared canTransition)에서 강제한다.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── 회원(고객) ─────────────────────────────────────────────
+model Member {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  phone        String?
+  passwordHash String
+  status       String        @default("active") // active|suspended|deleted
+  createdAt    DateTime      @default(now())
+  profile      Profile?
+  reservations Reservation[]
+  orders       Order[]
+  csTickets    CSTicket[]
+}
+
+model Profile {
+  id              String  @id @default(cuid())
+  memberId        String  @unique
+  member          Member  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  familySize      Int?    // 인원(범위 상한 저장, LEGAL: 정밀 수치 미수집)
+  preferredRegion String?
+  preferredDow    String? // 평일|주말 등
+  equipmentStatus String? // none|partial|full
+  experience      String? // beginner|intermediate|advanced
+  budgetMin       Int?
+  budgetMax       Int?
+}
+
+// ── 스태프/오너 계정 (RBAC) ────────────────────────────────
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         String   // operator|cs|logistics|admin|owner (@campon/shared Role)
+  tenantId     String?  // owner 역할일 때 Owner.id
+  name         String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+}
+
+// ── 캠핑장 운영자(테넌트) ──────────────────────────────────
+model Owner {
+  id          String       @id @default(cuid())
+  name        String
+  email       String?      @unique
+  active      Boolean      @default(true)
+  campgrounds Campground[]
+  settlements Settlement[]
+}
+
+// ── 캠핑장 / 사이트 / 가용성 ───────────────────────────────
+model Campground {
+  id             String        @id @default(cuid())
+  goCampingId    String?       @unique // 고캠핑 contentId(자연키)
+  name           String
+  region         String?
+  type           String?       // 오토|글램핑|노지 등
+  addr           String?
+  lat            Float?
+  lng            Float?
+  ownerId        String?
+  owner          Owner?        @relation(fields: [ownerId], references: [id])
+  partnership    String        @default("연락") // 파일럿|계약|연락 (리허설 더미)
+  settlementType String        @default("수수료") // 수수료|사입
+  commissionRate Float         @default(0.12)
+  active         Boolean       @default(true)
+  sites          Site[]
+  reservations   Reservation[]
+}
+
+model Site {
+  id           String             @id @default(cuid())
+  campgroundId String
+  campground   Campground         @relation(fields: [campgroundId], references: [id], onDelete: Cascade)
+  name         String
+  siteType     String?
+  capacity     Int                @default(4)
+  slots        AvailabilitySlot[]
+  reservations Reservation[]
+}
+
+// 가용성 SSOT: (siteId, date) 유니크 → 더블부킹 0 보장
+model AvailabilitySlot {
+  id            String       @id @default(cuid())
+  siteId        String
+  site          Site         @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  date          DateTime     @db.Date
+  status        String       @default("가용") // 가용|홀드|예약|마감 (@campon/shared SlotStatus)
+  reservationId String?
+  reservation   Reservation? @relation(fields: [reservationId], references: [id])
+  heldUntil     DateTime?
+
+  @@unique([siteId, date])
+  @@index([reservationId])
+}
+
+// ── 예약 ───────────────────────────────────────────────────
+model Reservation {
+  id            String             @id @default(cuid())
+  memberId      String
+  member        Member             @relation(fields: [memberId], references: [id])
+  campgroundId  String?
+  campground    Campground?        @relation(fields: [campgroundId], references: [id])
+  siteId        String?
+  site          Site?              @relation(fields: [siteId], references: [id])
+  checkIn       DateTime           @db.Date
+  checkOut      DateTime           @db.Date
+  status        String             @default("신규") // ReservationStatus
+  candidates    Json?              // 후보 캠핑장/사이트 목록
+  setCode       String?            // 함께 렌탈한 세트
+  rentalKrw     Int                @default(0)
+  feeKrw        Int                @default(0) // 예약 수수료
+  optionKrw     Int                @default(0)
+  totalKrw      Int                @default(0)
+  influencerCode String?
+  createdAt     DateTime           @default(now())
+  slots         AvailabilitySlot[]
+  payment       Payment?
+  rentalOrder   RentalOrder?
+  settlementLines SettlementLine[]
+  csTickets     CSTicket[]
+}
+
+// ── 결제 (RESERVATION | ORDER 공용, mock PG) ───────────────
+model Payment {
+  id            String       @id @default(cuid())
+  kind          String       // RESERVATION|ORDER
+  reservationId String?      @unique
+  reservation   Reservation? @relation(fields: [reservationId], references: [id])
+  orderId       String?      @unique
+  order         Order?       @relation(fields: [orderId], references: [id])
+  amountKrw     Int
+  status        String       @default("pending") // PaymentStatus
+  idemKey       String?      @unique
+  pgTxnId       String?
+  refundedKrw   Int          @default(0)
+  createdAt     DateTime     @default(now())
+  capturedAt    DateTime?
+}
+
+// ── 커머스 세트 구매 주문 ──────────────────────────────────
+model ProductSet {
+  code      String  @id // ENTRY|STANDARD|PREMIUM
+  name      String
+  priceKrw  Int
+  descr     String?
+  featured  Boolean @default(false)
+  orders    Order[]
+}
+
+model Order {
+  id        String     @id @default(cuid())
+  memberId  String
+  member    Member     @relation(fields: [memberId], references: [id])
+  setCode   String
+  set       ProductSet @relation(fields: [setCode], references: [code])
+  qty       Int        @default(1)
+  amountKrw Int
+  status    String     @default("pending") // pending|paid|cancelled
+  createdAt DateTime   @default(now())
+  payment   Payment?
+}
+
+// ── 렌탈 자산 / 오더 / 이력 ────────────────────────────────
+model RentalAsset {
+  id             String             @id @default(cuid())
+  serial         String             @unique
+  brand          String?
+  model          String?
+  purchasePrice  Int                @default(0)
+  lifespanCycles Int                @default(60)
+  status         String             @default("가용") // AssetStatus
+  conditionGrade String             @default("A")
+  totalUses      Int                @default(0)
+  createdAt      DateTime           @default(now())
+  orderAssets    RentalOrderAsset[]
+  events         AssetEvent[]
+}
+
+model RentalOrder {
+  id            String             @id @default(cuid())
+  reservationId String             @unique
+  reservation   Reservation        @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  status        String             @default("예약배정") // RentalOrderStatus
+  shippingMethod String            @default("택배") // 택배|자체배송|캠핑장직배
+  dispatchDate  DateTime?
+  returnDueDate DateTime?
+  returnedAt    DateTime?
+  trackingNo    String?
+  conditionGrade String?
+  createdAt     DateTime           @default(now())
+  assets        RentalOrderAsset[]
+}
+
+model RentalOrderAsset {
+  id            String      @id @default(cuid())
+  rentalOrderId String
+  rentalOrder   RentalOrder @relation(fields: [rentalOrderId], references: [id], onDelete: Cascade)
+  assetId       String
+  asset         RentalAsset @relation(fields: [assetId], references: [id])
+  assignedAt    DateTime    @default(now())
+
+  @@unique([rentalOrderId, assetId])
+}
+
+model AssetEvent {
+  id         String      @id @default(cuid())
+  assetId    String
+  asset      RentalAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  type       String      // 입고|배송|회수|점검|수리|폐기
+  fromStatus String?
+  toStatus   String?
+  at         DateTime    @default(now())
+  notes      String?
+}
+
+// ── 정산 ───────────────────────────────────────────────────
+model Settlement {
+  id            String           @id @default(cuid())
+  type          String           // CAMPGROUND|INFLUENCER|PG
+  ownerId       String?
+  owner         Owner?           @relation(fields: [ownerId], references: [id])
+  counterparty  String?          // 인플루언서 코드 등
+  periodStart   DateTime         @db.Date
+  periodEnd     DateTime         @db.Date
+  status        String           @default("집계") // SettlementStatus
+  grossKrw      Int              @default(0)
+  commissionKrw Int              @default(0)
+  payoutKrw     Int              @default(0)
+  approvedById  String?
+  approvedAt    DateTime?
+  paidAt        DateTime?
+  createdAt     DateTime         @default(now())
+  lines         SettlementLine[]
+}
+
+model SettlementLine {
+  id            String      @id @default(cuid())
+  settlementId  String
+  settlement    Settlement  @relation(fields: [settlementId], references: [id], onDelete: Cascade)
+  reservationId String?
+  reservation   Reservation? @relation(fields: [reservationId], references: [id])
+  label         String
+  amountKrw     Int
+}
+
+// ── 알림 / CS / 리드 / 감사로그 / 멱등키 ───────────────────
+model Notification {
+  id            String   @id @default(cuid())
+  recipientType String   // MEMBER|OWNER
+  recipientId   String
+  channel       String   // push|sms|email
+  type          String
+  status        String   @default("pending") // pending|sent|failed
+  payload       Json?
+  createdAt     DateTime @default(now())
+  sentAt        DateTime?
+}
+
+model CSTicket {
+  id            String       @id @default(cuid())
+  memberId      String?
+  member        Member?      @relation(fields: [memberId], references: [id])
+  reservationId String?
+  reservation   Reservation? @relation(fields: [reservationId], references: [id])
+  channel       String       @default("system")
+  category      String?
+  priority      String       @default("normal")
+  status        String       @default("신규") // CSStatus
+  summary       String?
+  createdAt     DateTime     @default(now())
+  resolvedAt    DateTime?
+}
+
+model Lead {
+  id             String   @id @default(cuid())
+  name           String
+  phone          String
+  email          String?
+  region         String?
+  preferredDow   String?
+  equipmentStatus String?
+  experience     String?
+  familySize     Int?
+  budget         String?
+  influencerCode String?
+  status         String   @default("신규") // LeadStatus
+  memberId       String?
+  createdAt      DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorType String   // member|user|system
+  actorId   String?
+  action    String
+  entity    String?
+  entityId  String?
+  before    Json?
+  after     Json?
+  at        DateTime @default(now())
+}
+
+model IdempotencyKey {
+  key       String   @id
+  scope     String
+  status    Int      @default(200)
+  response  Json?
+  createdAt DateTime @default(now())
+}

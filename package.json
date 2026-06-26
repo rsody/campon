@@ -1,0 +1,25 @@
+{
+  "name": "campon",
+  "version": "0.1.0",
+  "private": true,
+  "description": "campon 캠핑 커머스+예약 플랫폼 모노레포 (API + 사용자/어드민/파트너 웹)",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["@prisma/client", "@prisma/engines", "prisma", "@nestjs/core", "@scarf/scarf"]
+  },
+  "scripts": {
+    "build:shared": "pnpm --filter @campon/shared build",
+    "api:dev": "pnpm --filter @campon/api start:dev",
+    "api:test": "pnpm --filter @campon/api test",
+    "api:migrate": "pnpm --filter @campon/api prisma:migrate",
+    "api:seed": "pnpm --filter @campon/api seed",
+    "api:simulate": "pnpm --filter @campon/api simulate",
+    "compose:up": "docker compose -f infra/docker-compose.yml up -d --build",
+    "compose:down": "docker compose -f infra/docker-compose.yml down",
+    "compose:ps": "docker compose -f infra/docker-compose.yml ps",
+    "smoke": "bash infra/smoke.sh"
+  }
+}
