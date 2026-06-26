@@ -19,3 +19,6 @@ campon_*.tgz
 
 # screenshots(증거, 비커밋)
 .shots/
+
+# git bundle 핸드오프 산출물(비커밋)
+*.bundle
