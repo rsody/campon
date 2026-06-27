@@ -42,6 +42,23 @@ h1 { font-size: 44px; line-height: 1.15; letter-spacing: -.03em; margin: 12px 0 
 .price .cur { font-size: 14px; color: var(--muted); font-weight: 600; margin-left: 2px; }
 .band { background: var(--soft); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
+/* ── 이미지(사진) 영역 — Unsplash 사진 + 그라데이션/색 폴백(깨짐 방지) ── */
+.hero-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 36px; align-items: center; }
+.hero-media { min-height: 380px; border-radius: 20px; background-color: #274b32;
+  background-size: cover; background-position: center; box-shadow: 0 18px 50px rgba(39,75,50,.18); }
+.card-media { height: 170px; border-radius: 12px; margin: -4px 0 14px; background-color: #3a5a43;
+  background-size: cover; background-position: center; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; align-items: center; }
+.split-media { min-height: 320px; border-radius: 20px; background-color: #2d4a39;
+  background-size: cover; background-position: center; box-shadow: 0 14px 40px rgba(0,0,0,.12); }
+.brand-band { background-size: cover; background-position: center; position: relative; }
+.brand-band .wrap { position: relative; z-index: 1; }
+@media (max-width: 760px) {
+  .hero-grid, .split { grid-template-columns: 1fr; }
+  .hero-media { min-height: 230px; }
+  .split-media { min-height: 240px; }
+}
 .field { display: block; margin-bottom: 14px; font-size: 14px; font-weight: 600; }
 .field input, .field select { width: 100%; margin-top: 6px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 15px; font-weight: 400; }
 .note { color: var(--muted); font-size: 13px; }
