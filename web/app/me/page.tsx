@@ -1,12 +1,13 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { RESERVATION_STATUS_GUIDE } from '@campon/shared';
 import { api, hasToken, clearToken } from '../lib/api';
 
 export default function MePage() {
   const [reservations, setReservations] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
-  const [loggedIn, setLoggedIn] = useState(false);
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
   const [err, setErr] = useState('');
 
   useEffect(() => {
@@ -24,6 +25,9 @@ export default function MePage() {
     } catch (e: any) { setErr(e.message); }
   }
 
+  if (loggedIn === null) {
+    return <section className="section"><div className="wrap"><p className="note">불러오는 중 …</p></div></section>;
+  }
   if (!loggedIn) {
     return (
       <section className="section"><div className="wrap">
@@ -37,25 +41,40 @@ export default function MePage() {
   return (
     <section className="section">
       <div className="wrap">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h2 className="section-title">내 예약</h2>
+        <div className="me-head">
+          <h2 className="section-title" style={{ margin: 0 }}>내 예약</h2>
           <button className="btn btn-line" onClick={() => { clearToken(); location.href = '/'; }}>로그아웃</button>
         </div>
         {err && <div className="alert">{err}</div>}
         <div className="card-list">
-          {reservations.length === 0 && <p className="note">예약 내역이 없습니다. <Link href="/booking" style={{ color: 'var(--accent)' }}>예약하러 가기 →</Link></p>}
+          {reservations.length === 0 && (
+            <div className="empty">
+              <p>아직 예약 내역이 없습니다.</p>
+              <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                <Link href="/booking" className="btn btn-solid">캠핑장 예약하기</Link>
+                <Link href="/forest" className="btn btn-line">자연휴양림 빈자리 보기</Link>
+              </div>
+            </div>
+          )}
           {reservations.map((r) => (
-            <div key={r.id} className="row">
+            <Link key={r.id} href={`/reservations/${r.id}`} className="row row-link">
               <div>
                 <strong>{r.campground?.name || '캠핑장 추천 대기'}</strong>{' '}
                 <span className="note">{String(r.checkIn).slice(0, 10)} ~ {String(r.checkOut).slice(0, 10)}</span><br />
-                <span className="note">{r.totalKrw?.toLocaleString()}원 {r.setCode ? `· ${r.setCode} 세트` : ''}</span>
+                <span className="note">
+                  {r.code ? <span className="mono">{r.code}</span> : null}
+                  {r.code ? ' · ' : ''}{r.totalKrw?.toLocaleString()}원{r.setCode ? ` · ${r.setCode} 세트` : ''}
+                </span><br />
+                <span className="note status-guide">{RESERVATION_STATUS_GUIDE[r.status] || ''}</span>
               </div>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <span className="pill">{r.status}</span>
-                {r.status === '확정' && <button className="btn btn-solid" onClick={() => pay(r.id)}>결제하기</button>}
+              <div className="row-actions">
+                <span className={`pill status-${statusKey(r.status)}`}>{r.status}</span>
+                {r.status === '확정' && (
+                  <button className="btn btn-solid" onClick={(e) => { e.preventDefault(); pay(r.id); }}>결제하기</button>
+                )}
+                <span className="row-chevron" aria-hidden="true">›</span>
               </div>
-            </div>
+            </Link>
           ))}
         </div>
 
@@ -73,4 +92,10 @@ export default function MePage() {
       </div>
     </section>
   );
+}
+
+function statusKey(s: string) {
+  if (s === '확정' || s === '결제완료') return 'ok';
+  if (s === '취소') return 'cancel';
+  return 'pending';
 }

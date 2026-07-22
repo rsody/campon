@@ -22,3 +22,60 @@ campon_*.tgz
 
 # git bundle 핸드오프 산출물(비커밋)
 *.bundle
+# ===== managed by sody-upload (secrets & bulk) =====
+# --- secrets / credentials ---
+.env
+.env.*
+!.env.example
+!.env.sample
+.auth
+.admin_pass
+.n8n_app_pass
+.pixabay_key
+.hf_token
+.xai_key
+.*_pass
+.*_key
+.*_token
+.*_secret
+*.pem
+*.key
+auth.json
+credentials.json
+token.json
+cookies*
+newcookie.txt
+
+# --- data / runtime ---
+*.log
+logs/
+*.db
+*.sqlite
+*.sqlite3
+
+# --- python ---
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# --- node / build ---
+node_modules/
+dist/
+build/
+.next/
+.turbo/
+*.tsbuildinfo
+
+# --- archives / bundles ---
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+*.bundle
+
+# --- os ---
+.DS_Store
+Thumbs.db
+# ===== end sody-upload =====

@@ -144,6 +144,25 @@ export const SlotStatus = {
 } as const;
 export type SlotStatus = (typeof SlotStatus)[keyof typeof SlotStatus];
 
+// ── 외부 예약처 연동 (숲나들e 등, DATA §4 어댑터 모델) ──────────────────
+// campon이 재고를 소유하지 않는 외부 채널. 실예약은 딥링크로 위임한다.
+export const ExternalProvider = {
+  FORESTTRIP: 'FORESTTRIP', // 숲나들e(국립자연휴양림 통합예약, foresttrip.go.kr)
+  GOCAMPING: 'GOCAMPING',   // 고캠핑(한국관광공사) — 추후
+} as const;
+export type ExternalProvider =
+  (typeof ExternalProvider)[keyof typeof ExternalProvider];
+
+// 외부 빈자리 상태(배치 캐시 스냅샷). 내부 SlotStatus와 구분한다.
+export const ForestAvailStatus = {
+  OPEN: '가용',
+  FULL: '마감',
+  LOTTERY: '추첨',  // 성수기 추첨제 기간
+  CLOSED: '미운영', // 정기휴무/운영기간 외
+} as const;
+export type ForestAvailStatus =
+  (typeof ForestAvailStatus)[keyof typeof ForestAvailStatus];
+
 // ── 리드 상태 (운영어드민 §5.2) ─────────────────────────────────────────
 export const LeadStatus = {
   NEW: '신규',
@@ -212,6 +231,33 @@ export function refundRateForDaysBefore(daysBefore: number): number {
 
 // 캠핑장 정산 기본 수수료율 (더미데이터 리허설: 자라섬 12%). TODO: 제휴계약별 확정.
 export const DEFAULT_COMMISSION_RATE = 0.12;
+
+// 예약 접수 수수료(1박 기준). 프론트 가격요약·백엔드 pricing 공용 SSOT. TODO(BM/FIN): 정책 확정.
+export const RESERVATION_FEE_KRW = 6000;
+
+/** 예약 상태별 소비자 안내 문구(다음 단계·의미). 프론트 표시 전용. */
+export const RESERVATION_STATUS_GUIDE: Record<string, string> = {
+  신규: '접수되었습니다. 운영자가 자리를 확인한 뒤 후보를 안내드립니다.',
+  후보생성: '운영자가 가능한 캠핑장 후보를 준비하고 있습니다.',
+  후보발송: '추천 후보를 보내드렸습니다. 원하시는 자리를 선택해 주세요.',
+  고객선택: '선택하신 자리로 예약을 확보하는 중입니다.',
+  자리확보중: '캠핑장에 자리를 확보하고 있습니다. 잠시만 기다려 주세요.',
+  확정: '자리가 확정되었습니다. 결제하시면 예약이 완료됩니다.',
+  결제완료: '결제가 완료되었습니다. 즐거운 캠핑 되세요!',
+  진행: '이용 중인 예약입니다.',
+  완료: '이용이 완료된 예약입니다.',
+  취소: '취소된 예약입니다.',
+};
+
+/** 소비자가 직접 취소할 수 있는 상태(결제 이후·이용중·완료는 고객센터 경유). */
+export const MEMBER_CANCELLABLE_STATUSES: readonly string[] = [
+  '신규',
+  '후보생성',
+  '후보발송',
+  '고객선택',
+  '자리확보중',
+  '확정',
+];
 
 /** 전이표 기반 상태 전이 가드. 허용되지 않으면 false. */
 export function canTransition<T extends string>(

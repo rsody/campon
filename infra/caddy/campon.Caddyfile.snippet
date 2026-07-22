@@ -3,7 +3,10 @@
 # 와일드카드 DNS(*.campon.sody.co.kr 또는 *.sody.co.kr)가 VPS IP를 가리켜야 인증서 자동발급.
 
 # 사용자 웹(기존 재사용)
+# /api/* 는 API(:8100)로, 그 외는 웹(:3005)으로. 웹 클라이언트가 상대경로
+# /api/v1 로 호출하므로(동일 출처) 이 경로 라우팅이 없으면 브라우저에서 404.
 campon.sody.co.kr {
+	reverse_proxy /api/* localhost:8100
 	reverse_proxy localhost:3005
 	encode zstd gzip
 }

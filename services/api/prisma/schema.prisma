@@ -110,6 +110,7 @@ model AvailabilitySlot {
 // ── 예약 ───────────────────────────────────────────────────
 model Reservation {
   id            String             @id @default(cuid())
+  code          String?            @unique // 사람이 읽는 예약번호 CP-YYYYMMDD-XXXX
   memberId      String
   member        Member             @relation(fields: [memberId], references: [id])
   campgroundId  String?
@@ -320,4 +321,80 @@ model IdempotencyKey {
   status    Int      @default(200)
   response  Json?
   createdAt DateTime @default(now())
+}
+
+// ── 외부 예약처(숲나들e 등) 연동 ───────────────────────────
+// campon이 재고를 소유하지 않는 외부 예약 채널. 빈자리는 배치 동기화 '캐시'이며
+// 내부 AvailabilitySlot(SSOT)과 물리적으로 분리한다. 실제 예약은 reserveUrl 딥링크로
+// 위임한다(인앱 예약 아님). 근거: docs/하네스/DATA_공공API_예약엔진.md §4·§8·§9.
+model ExternalCampground {
+  id           String                 @id @default(cuid())
+  provider     String                 @default("FORESTTRIP") // @campon/shared ExternalProvider
+  externalId   String                 // 제공자 내부 식별자(휴양림 코드/키)
+  name         String
+  region       String?
+  category     String?                // 국립|공립|사립
+  addr         String?
+  lat          Float?
+  lng          Float?
+  intro        String?
+  imageUrl     String?
+  reserveUrl   String                 // 실제 예약 진입(딥링크) URL
+  sourceUrl    String?                // 정보 출처 페이지
+  active       Boolean                @default(true)
+  syncedAt     DateTime?              // 마지막 배치 동기화 시각(=정보 기준시각)
+  createdAt    DateTime               @default(now())
+  zones        ExternalZone[]
+  availability ExternalAvailability[]
+  watches      ForestWatch[]
+
+  @@unique([provider, externalId])
+  @@index([provider, region])
+}
+
+model ExternalZone {
+  id           String                 @id @default(cuid())
+  campgroundId String
+  campground   ExternalCampground     @relation(fields: [campgroundId], references: [id], onDelete: Cascade)
+  name         String                 // 숲속의집|산림문화휴양관|야영데크 등
+  kind         String?                // 숙박|야영
+  totalUnits   Int                    @default(0)
+  availability ExternalAvailability[]
+
+  @@unique([campgroundId, name])
+}
+
+// 외부 빈자리 캐시. (zoneId,date) 유니크로 멱등 upsert. status/remaining은
+// 동기화 시점 스냅샷이며 checkedAt로 신선도를 노출한다(거짓 확신 금지, DATA §5 폴백).
+model ExternalAvailability {
+  id           String             @id @default(cuid())
+  campgroundId String
+  campground   ExternalCampground @relation(fields: [campgroundId], references: [id], onDelete: Cascade)
+  zoneId       String
+  zone         ExternalZone       @relation(fields: [zoneId], references: [id], onDelete: Cascade)
+  date         DateTime           @db.Date
+  status       String             @default("가용") // @campon/shared ForestAvailStatus
+  remaining    Int                @default(0)
+  totalUnits   Int                @default(0)
+  reserveUrl   String?
+  checkedAt    DateTime           @default(now())
+
+  @@unique([zoneId, date])
+  @@index([campgroundId, date])
+}
+
+// 빈자리 알림 신청(인앱 E2E). 실예약은 외부이므로 우리가 할 수 있는 유일한 후킹.
+model ForestWatch {
+  id           String             @id @default(cuid())
+  campgroundId String
+  campground   ExternalCampground @relation(fields: [campgroundId], references: [id], onDelete: Cascade)
+  memberId     String?
+  email        String?
+  phone        String?
+  fromDate     DateTime           @db.Date
+  toDate       DateTime           @db.Date
+  status       String             @default("대기") // 대기|알림완료|해지
+  createdAt    DateTime           @default(now())
+
+  @@index([campgroundId, fromDate])
 }

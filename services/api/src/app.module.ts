@@ -15,6 +15,7 @@ import { CSModule } from './cs/cs.module';
 import { LeadsModule } from './leads/leads.module';
 import { AdminModule } from './admin/admin.module';
 import { OwnerModule } from './owner/owner.module';
+import { ExternalModule } from './external/external.module';
 import { HealthModule } from './health/health.module';
 import { JwtAuthGuard, RolesGuard } from './common/guards';
 
@@ -35,6 +36,7 @@ import { JwtAuthGuard, RolesGuard } from './common/guards';
     LeadsModule,
     AdminModule,
     OwnerModule,
+    ExternalModule,
     HealthModule,
   ],
   providers: [

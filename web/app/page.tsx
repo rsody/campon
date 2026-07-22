@@ -82,7 +82,12 @@ export default function Home() {
             <h2 className="section-title">갈 만한 곳을, 갈 만한 날에</h2>
             <p className="lead">전국 캠핑장 정보와 날씨를 함께 봅니다. 이번 주 가기 좋은 곳,
               비 걱정 적은 날을 가족 취향에 맞춰 추천합니다. 예약이 어려운 자리는 대신 알아봐 드립니다.</p>
-            <Link href="/booking" className="btn btn-line" style={{ marginTop: 8 }}>캠핑장 예약 →</Link>
+            <p className="lead" style={{ marginTop: 10 }}>예약 경쟁이 치열한 <b>국립자연휴양림</b>은 날짜별 빈자리를
+              한눈에 모아 보여드립니다. 원하는 날을 고르면 숲나들e에서 바로 예약하세요.</p>
+            <div style={{ marginTop: 12, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <Link href="/forest" className="btn btn-solid">자연휴양림 빈자리 보기 →</Link>
+              <Link href="/booking" className="btn btn-line">캠핑장 예약 →</Link>
+            </div>
           </div>
         </div>
       </section>

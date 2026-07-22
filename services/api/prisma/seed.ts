@@ -4,6 +4,7 @@
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 import { PRODUCT_SETS } from '@campon/shared';
+import { ForestTripProvider } from '../src/external/providers/foresttrip.provider';
 
 const prisma = new PrismaClient();
 
@@ -90,7 +91,59 @@ async function main() {
     });
   }
 
+  // ── 외부 예약처(숲나들e) 마스터 + 빈자리 캐시 ──────────
+  // ExternalService.sync와 동일 로직을 시드에서 직접 수행(멱등 upsert).
+  // 실예약은 reserveUrl 딥링크로 위임 — 우리 SSOT가 아니라 '캐시'다(DATA §4·§9).
+  await seedForestTrip();
+
   console.log('✓ seed 완료(멱등)');
+}
+
+async function seedForestTrip() {
+  const provider = new ForestTripProvider();
+  const masters = await provider.listCampgrounds();
+  const now = new Date();
+  const from = new Date(now);
+  const to = new Date(now);
+  to.setUTCDate(to.getUTCDate() + 60);
+
+  for (const m of masters) {
+    const cg = await prisma.externalCampground.upsert({
+      where: { provider_externalId: { provider: provider.key, externalId: m.externalId } },
+      create: {
+        provider: provider.key, externalId: m.externalId, name: m.name, region: m.region,
+        category: m.category, addr: m.addr, lat: m.lat, lng: m.lng, intro: m.intro,
+        imageUrl: m.imageUrl, reserveUrl: m.reserveUrl, sourceUrl: m.sourceUrl, syncedAt: now,
+      },
+      update: {
+        name: m.name, region: m.region, category: m.category, addr: m.addr, intro: m.intro,
+        imageUrl: m.imageUrl, reserveUrl: m.reserveUrl, sourceUrl: m.sourceUrl, syncedAt: now,
+      },
+    });
+
+    const zoneIdByName = new Map<string, string>();
+    for (const z of m.zones) {
+      const zone = await prisma.externalZone.upsert({
+        where: { campgroundId_name: { campgroundId: cg.id, name: z.name } },
+        create: { campgroundId: cg.id, name: z.name, kind: z.kind, totalUnits: z.totalUnits },
+        update: { kind: z.kind, totalUnits: z.totalUnits },
+      });
+      zoneIdByName.set(z.name, zone.id);
+    }
+
+    const avail = await provider.fetchAvailability(m.externalId, from, to);
+    for (const a of avail) {
+      const zoneId = zoneIdByName.get(a.zoneName);
+      if (!zoneId) continue;
+      const date = new Date(a.date + 'T00:00:00.000Z');
+      await prisma.externalAvailability.upsert({
+        where: { zoneId_date: { zoneId, date } },
+        create: { campgroundId: cg.id, zoneId, date, status: a.status, remaining: a.remaining, totalUnits: a.totalUnits, reserveUrl: a.reserveUrl, checkedAt: now },
+        update: { status: a.status, remaining: a.remaining, totalUnits: a.totalUnits, reserveUrl: a.reserveUrl, checkedAt: now },
+      });
+    }
+  }
+  console.log(`✓ 숲나들e 시드: 휴양림 ${masters.length}곳`);
 }
 
 main()

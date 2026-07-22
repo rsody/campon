@@ -1,6 +1,7 @@
 import './globals.css';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import AuthNav from './components/AuthNav';
 
 export const metadata = {
   title: '캠프온 — 텐트 없이 시작하는 가족 캠핑',
@@ -16,11 +17,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link className="brand" href="/">campon</Link>
             <nav className="nav-links">
               <Link href="/sets">세트</Link>
+              <Link href="/forest">자연휴양림</Link>
               <Link href="/booking">캠핑장 예약</Link>
               <Link href="/apply">사전신청</Link>
-              <Link href="/me">내 예약</Link>
             </nav>
-            <Link href="/auth" className="btn btn-line">로그인</Link>
+            <AuthNav />
           </div>
         </header>
         <main>{children}</main>
